@@ -1,0 +1,102 @@
+################################################################################
+# Sonoff Mini (ESP8285, 1 MB flash) — outdoor sockets on the house facade
+#
+# Was Tasmota 9.1.0 "zewnetrzne_gniazda" / zew-gniazda.home.t17.pl at
+# 192.168.1.214, MAC F4:CF:A2:16:E5:7F. Module "Sonoff Mini", template
+# {"NAME":"Sonoff Mini","GPIO":[32,0,0,0,160,0,0,0,224,320,0,0,1,0],"FLAG":0,"BASE":1}:
+#   GPIO0  Button1 (inverted, pull-up; strapping pin) — toggles the relay
+#   GPIO4  Switch1 (active low) — Tasmota SwitchMode 0, toggle on every edge
+#   GPIO12 Relay1
+#   GPIO13 Led1i (active low) — follows the relay, Tasmota LedState 1
+#
+# PowerOnState 3 (LAST) → restore_from_flash + RESTORE_DEFAULT_OFF.
+# No rules, timers or pulse time. Tasmota state is not carried across the
+# flash, so the first ESPHome boot comes up OFF.
+#
+# All Home Assistant-visible strings are `${lbl_*}` from
+# labels/<lang>/sonoff-mini-outdoor-sockets.yaml. Comments and ids stay English.
+################################################################################
+
+esphome:
+  name: ${device_name}
+  friendly_name: "${friendly_name}"
+
+esp8266:
+  board: esp8285
+  restore_from_flash: true
+  early_pin_init: false
+  board_flash_mode: dout
+
+sensor:
+  - platform: wifi_signal
+    name: "${lbl_wifi_signal}"
+    device_class: signal_strength
+    state_class: measurement
+    unit_of_measurement: dBm
+    update_interval: 60s
+
+  - platform: uptime
+    name: "${lbl_uptime}"
+    device_class: duration
+    state_class: total_increasing
+
+binary_sensor:
+  - platform: gpio
+    id: onboard_button
+    internal: true
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 50ms
+    on_press:
+      - switch.toggle: relay
+
+  # External switch on S1/S2. Tasmota SwitchMode 0 toggles on each edge
+  # (press and release), not while the contact stays closed.
+  - platform: gpio
+    name: "${lbl_switch}"
+    id: wall_switch
+    pin:
+      number: GPIO4
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 50ms
+    on_press:
+      - switch.toggle: relay
+    on_release:
+      - switch.toggle: relay
+
+output:
+  - platform: gpio
+    id: relay_led
+    pin:
+      number: GPIO13
+      inverted: true
+
+switch:
+  - platform: gpio
+    name: "${lbl_relay}"
+    id: relay
+    pin: GPIO12
+    icon: mdi:power-socket
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - output.turn_on: relay_led
+    on_turn_off:
+      - output.turn_off: relay_led
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "${lbl_ip}"
+    ssid:
+      name: "${lbl_ssid}"
+    bssid:
+      name: "${lbl_bssid}"
+
+button:
+  - platform: restart
+    name: "${lbl_restart}"
