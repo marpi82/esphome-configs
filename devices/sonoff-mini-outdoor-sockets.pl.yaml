@@ -1,0 +1,23 @@
+# Sonoff Mini — facade outdoor sockets (was Tasmota zewnetrzne_gniazda /
+# zew-gniazda.home.t17.pl at 192.168.1.214, MAC F4:CF:A2:16:E5:7F) — Polish entry.
+#
+# A device entry only wires things together: it sets the device identity,
+# selects a language pack (labels/pl) and pulls in the shared logic and the
+# common infrastructure packages. To ship the same device in another language,
+# copy this file and swap the `labels` include
+# (see sonoff-mini-outdoor-sockets.en.yaml).
+# 1 MB flash: include common.yaml for logger/API/OTA, then strip web_server
+# so the image still fits an OTA slot.
+
+substitutions:
+  device_name: sonoff-mini-outdoor-sockets
+  friendly_name: "Elewacja — gniazda zewnętrzne"
+
+packages:
+  labels: !include ../labels/pl/sonoff-mini-outdoor-sockets.yaml
+  wifi: !include ../packages/wifi.yaml
+  common: !include ../packages/common.yaml
+  logic: !include ../packages/sonoff-mini-outdoor-sockets/logic.yaml
+
+# 1 MB flash: keep logger/API/OTA from common.yaml; drop only web_server.
+web_server: !remove
